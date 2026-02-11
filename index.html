@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deyim Oyunu</title>
+
+<style>
+body{
+    margin:0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(45deg,#1e3c72,#2a5298);
+    color:white;
+    text-align:center;
+    overflow:hidden;
+}
+
+#loginScreen, #menuScreen, #gameScreen{
+    display:none;
+    padding:40px;
+}
+
+button{
+    padding:15px 30px;
+    margin:10px;
+    border:none;
+    border-radius:10px;
+    font-size:18px;
+    cursor:pointer;
+    background:#ff9800;
+    color:white;
+    transition:0.3s;
+}
+
+button:hover{
+    transform:scale(1.1);
+    background:#ff5722;
+}
+
+#question{
+    font-size:28px;
+    margin:30px;
+}
+
+.option{
+    display:block;
+    margin:15px auto;
+    width:60%;
+}
+
+#bigMark{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    font-size:120px;
+    display:none;
+}
+
+@keyframes float {
+    0%{transform:translateY(0px);}
+    50%{transform:translateY(-20px);}
+    100%{transform:translateY(0px);}
+}
+
+.floating{
+    position:absolute;
+    animation: float 3s infinite;
+    font-size:40px;
+}
+</style>
+</head>
+<body>
+
+<audio id="bgMusic" loop>
+<source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_0f7b1d6c41.mp3?filename=classical-piano-112191.mp3" type="audio/mpeg">
+</audio>
+
+<div id="loginScreen">
+<h1>Merhaba 👋</h1>
+<h3>Yapımcı: Berk Şahinler</h3>
+<input type="text" id="username" placeholder="Kullanıcı Adı Gir">
+<br><br>
+<button onclick="startMenu()">Başla</button>
+</div>
+
+<div id="menuScreen">
+<h2>Seviye Seç</h2>
+<button onclick="startGame('easy')">Kolay (20 dk)</button>
+<button onclick="startGame('medium')">Orta (15 dk)</button>
+<button onclick="startGame('hard')">Zor (10 dk)</button>
+</div>
+
+<div id="gameScreen">
+<h2 id="timer"></h2>
+<h2 id="score">Puan: 0</h2>
+<h2 id="combo"></h2>
+<div id="question"></div>
+<div id="options"></div>
+</div>
+
+<div id="bigMark"></div>
+
+<script>
+
+let questions = [
+{q:"Çok şaşırmak deyimi nedir?", a:["Ağzı açık kalmak","Kulak asmak","Göz atmak","El uzatmak"], correct:0},
+{q:"Birine yardım etmek?", a:["El uzatmak","Sırt çevirmek","Göz atmak","Burun kıvırmak"], correct:0},
+{q:"Dikkat etmemek?", a:["Kulak asmak","Göz atmak","Kulak asmamak","El vermek"], correct:2},
+{q:"Çok sinirlenmek?", a:["Küplere binmek","Göz atmak","El uzatmak","Dil dökmek"], correct:0},
+{q:"İkna etmeye çalışmak?", a:["Burun kıvırmak","Dil dökmek","Sırt çevirmek","El uzatmak"], correct:1}
+];
+
+let score=0;
+let combo=0;
+let timeLeft=0;
+let timerInterval;
+let questionCount=0;
+
+document.getElementById("loginScreen").style.display="block";
+
+function startMenu(){
+let name=document.getElementById("username").value;
+if(name===""){alert("İsim gir!");return;}
+document.getElementById("loginScreen").style.display="none";
+document.getElementById("menuScreen").style.display="block";
+document.getElementById("bgMusic").volume=0.4;
+document.getElementById("bgMusic").play();
+}
+
+function startGame(level){
+document.getElementById("menuScreen").style.display="none";
+document.getElementById("gameScreen").style.display="block";
+
+score=0;
+combo=0;
+questionCount=0;
+
+if(level==="easy") timeLeft=1200;
+if(level==="medium") timeLeft=900;
+if(level==="hard") timeLeft=600;
+
+startTimer();
+showQuestion(level);
+}
+
+function startTimer(){
+timerInterval=setInterval(()=>{
+timeLeft--;
+document.getElementById("timer").innerText="Süre: "+timeLeft;
+if(timeLeft<=0){
+clearInterval(timerInterval);
+location.reload();
+}
+},1000);
+}
+
+function showQuestion(level){
+if(questionCount>=20){
+location.reload();
+return;
+}
+
+questionCount++;
+
+let q=questions[Math.floor(Math.random()*questions.length)];
+document.getElementById("question").innerText=q.q;
+
+let optionsHTML="";
+let optionCount=2;
+if(level==="medium") optionCount=3;
+if(level==="hard") optionCount=4;
+
+let shuffled=[...q.a].sort(()=>Math.random()-0.5);
+
+for(let i=0;i<optionCount;i++){
+optionsHTML+=`<button class="option" onclick="checkAnswer('${shuffled[i]}','${q.a[q.correct]}')">${shuffled[i]}</button>`;
+}
+
+document.getElementById("options").innerHTML=optionsHTML;
+}
+
+function checkAnswer(selected,correct){
+let mark=document.getElementById("bigMark");
+
+if(selected===correct){
+score+=20;
+combo++;
+mark.innerHTML="✔";
+mark.style.color="lime";
+if(combo===4){
+let msg=new SpeechSynthesisUtterance("Combo yaptın dostum");
+speechSynthesis.speak(msg);
+}
+}else{
+score-=10;
+combo=0;
+mark.innerHTML="✖";
+mark.style.color="red";
+}
+
+mark.style.display="block";
+setTimeout(()=>{
+mark.style.display="none";
+showQuestion('medium');
+},2000);
+
+document.getElementById("score").innerText="Puan: "+score;
+}
+
+</script>
+
+</body>
+</html>
